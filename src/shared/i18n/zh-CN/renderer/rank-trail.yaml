@@ -1,0 +1,106 @@
+rankTrail:
+  title: 上分记录
+  refresh: 刷新
+  refreshing: 刷新中
+  lastSync: 上次同步 {{time}}
+  neverSynced: 尚未同步
+  notConnected: 未连接客户端，当前展示历史记录
+  emptyTitle: 还没有单双排记录
+  emptyHint: 连接客户端并完成一局单双排后，这里会自动记录分数变化
+  tier:
+    IRON: 黑铁
+    BRONZE: 青铜
+    SILVER: 白银
+    GOLD: 黄金
+    PLATINUM: 铂金
+    EMERALD: 翡翠
+    DIAMOND: 钻石
+    MASTER: 大师
+    GRANDMASTER: 宗师
+    CHALLENGER: 王者
+    UNRANKED: 未定级
+  rank:
+    unranked: 未定级
+    lp: '{{lp}} LP'
+    short: '{{tier}}{{division}}'
+    apex: '{{tier}} {{lp}} LP'
+    full: '{{tier}} {{division}} · {{lp}} LP'
+    unknown: '--'
+  overview:
+    currentRank: 当前段位
+    today: 今日
+    week: 近 7 天
+    tracked: 记录以来
+    seasonRecord: 本赛季
+    winRate: 胜率
+    championWinRate: 英雄胜率
+    games: '{{count}} 局'
+    wins: '{{count}} 胜'
+    losses: '{{count}} 负'
+    winStreak: '{{count}} 连胜'
+    lossStreak: '{{count}} 连败'
+    noStreak: 暂无连胜
+    lpUnknown: '--'
+  chart:
+    title: LP 走势
+    range7d: 近 7 天
+    range30d: 近 30 天
+    rangeAll: 全部
+    range3m: 近 3 个月
+    range6m: 近 6 个月
+    range1y: 近 1 年
+    noData: 暂无走势数据
+    pointTooltip: '{{rank}}'
+    mode:
+      net: 累计净值
+      candle: 每日蜡烛
+      calendar: 日历
+      bands: 段位区间
+      waterfall: 每日瀑布
+    hint:
+      net: 折线为累计 LP，柱状为每局净变化（仅统计已推断对局）
+      candle: 每日开盘、收盘、最高、最低 LP
+      calendar: 每日净 LP 与对局，颜色越深变化越大
+      bands: 背景标出段位区间，亮点为晋级或降级
+      waterfall: 每日 LP 变化，仅有快照的日期计入
+    candle:
+      open: 开盘
+      high: 最高
+      low: 最低
+      close: 收盘
+      change: '{{from}} → {{to}}'
+    calendar:
+      month: '{{month}} 月'
+      noGames: 无对局
+      unknown: LP 待推断
+      tooltip: '{{games}} 局 · {{wins}} 胜 {{losses}} 负'
+      legendLow: 少
+      legendHigh: 多
+  matches:
+    title: 单双排对局
+    filterAll: 全部
+    filterWin: 胜
+    filterLoss: 负
+    victory: 胜利
+    defeat: 失败
+    empty: 暂无对局
+    lp: LP
+    lpPending: LP 待推断
+    promotion: 晋级
+    demotion: 降级
+    kda: '{{kills}} / {{deaths}} / {{assists}}'
+    cs: '{{cs}} CS'
+    damage: '{{value}} 伤害'
+    gold: '{{value}} 金币'
+    vision: '{{value}} 视野'
+    duration: '{{minutes}} 分钟'
+    rankChange: '{{before}} → {{after}}'
+    loadMore: 加载更多
+  weekdays:
+    '0': 周日
+    '1': 周一
+    '2': 周二
+    '3': 周三
+    '4': 周四
+    '5': 周五
+    '6': 周六

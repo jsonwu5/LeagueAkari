@@ -25,6 +25,7 @@ import { MainWindowUiMain } from '@main/shards/main-window-ui'
 import { MobxUtilsMain } from '@main/shards/mobx-utils'
 import { NetworkMain } from '@main/shards/network'
 import { OngoingGameMain } from '@main/shards/ongoing-game'
+import { RankTrailMain } from '@main/shards/rank-trail'
 import { RendererDebugMain } from '@main/shards/renderer-debug'
 import { RespawnTimerMain } from '@main/shards/respawn-timer'
 import { RiotClientMain } from '@main/shards/riot-client'
@@ -342,6 +343,7 @@ export function bootstrap() {
     manager.use(ChampionDataMain)
     manager.use(InGameSendMain)
     manager.use(OngoingGameMain)
+    manager.use(RankTrailMain)
     manager.use(RespawnTimerMain)
     manager.use(SavedPlayerMain)
     manager.use(SgpMain)

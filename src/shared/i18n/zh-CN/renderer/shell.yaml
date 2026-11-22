@@ -182,6 +182,7 @@ navigation:
   sidebar:
     menu:
       match-history: 战绩
+      rank-trail: 上分记录
       ongoing-game: 对局
       automation: 自动操作
       toolkit: 工具集

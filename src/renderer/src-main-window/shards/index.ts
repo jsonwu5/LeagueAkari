@@ -20,6 +20,7 @@ import { LoggerRenderer } from '@renderer-shared/shards/logger'
 import { NetworkRenderer } from '@renderer-shared/shards/network'
 import { OngoingGameRenderer } from '@renderer-shared/shards/ongoing-game'
 import { PiniaMobxUtilsRenderer } from '@renderer-shared/shards/pinia-mobx-utils'
+import { RankTrailRenderer } from '@renderer-shared/shards/rank-trail'
 import { RendererDebugRenderer } from '@renderer-shared/shards/renderer-debug'
 import { RespawnTimerRenderer } from '@renderer-shared/shards/respawn-timer'
 import { RiotClientRenderer } from '@renderer-shared/shards/riot-client'
@@ -63,6 +64,7 @@ manager.use(NetworkRenderer)
 manager.use(PlayerTabsRenderer)
 manager.use(OngoingGameRenderer)
 manager.use(PiniaMobxUtilsRenderer)
+manager.use(RankTrailRenderer)
 manager.use(RendererDebugRenderer)
 manager.use(RespawnTimerRenderer)
 manager.use(RiotClientRenderer)

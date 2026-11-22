@@ -57,6 +57,7 @@ import { WindowManagerRenderer } from '@renderer-shared/shards/window-manager'
 import { ToolFilled as ToolFilledIcon } from '@vicons/antd'
 import {
   AnimalRabbit28Filled as AnimalRabbit28FilledIcon,
+  ArrowTrending20Filled as ArrowTrending20FilledIcon,
   Flash20Filled as Flash20FilledIcon,
   Games24Filled as Games24FilledIcon
 } from '@vicons/fluent'
@@ -175,6 +176,11 @@ const menu = computed(() => {
       key: 'player-tabs',
       icon: renderIcon(AnalyticsRoundIcon),
       name: t('navigation.sidebar.menu.match-history')
+    },
+    {
+      key: 'rank-trail',
+      icon: renderIcon(ArrowTrending20FilledIcon),
+      name: t('navigation.sidebar.menu.rank-trail')
     },
     {
       key: 'ongoing-game',

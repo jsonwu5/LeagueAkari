@@ -1,0 +1,106 @@
+rankTrail:
+  title: Rank Trail
+  refresh: Refresh
+  refreshing: Refreshing
+  lastSync: Last synced {{time}}
+  neverSynced: Not synced yet
+  notConnected: Client not connected, showing recorded history
+  emptyTitle: No ranked solo games recorded yet
+  emptyHint: Connect the client and finish a ranked solo game; the LP change will be recorded automatically
+  tier:
+    IRON: Iron
+    BRONZE: Bronze
+    SILVER: Silver
+    GOLD: Gold
+    PLATINUM: Platinum
+    EMERALD: Emerald
+    DIAMOND: Diamond
+    MASTER: Master
+    GRANDMASTER: Grandmaster
+    CHALLENGER: Challenger
+    UNRANKED: Unranked
+  rank:
+    unranked: Unranked
+    lp: '{{lp}} LP'
+    short: '{{tier}} {{division}}'
+    apex: '{{tier}} {{lp}} LP'
+    full: '{{tier}} {{division}} · {{lp}} LP'
+    unknown: '--'
+  overview:
+    currentRank: Current Rank
+    today: Today
+    week: Last 7 Days
+    tracked: Since Tracking
+    seasonRecord: This Season
+    winRate: Win Rate
+    championWinRate: Champion Win Rate
+    games: '{{count}} games'
+    wins: '{{count}}W'
+    losses: '{{count}}L'
+    winStreak: '{{count}} win streak'
+    lossStreak: '{{count}} loss streak'
+    noStreak: No streak
+    lpUnknown: '--'
+  chart:
+    title: LP Trend
+    range7d: 7 Days
+    range30d: 30 Days
+    rangeAll: All
+    range3m: 3 Months
+    range6m: 6 Months
+    range1y: 1 Year
+    noData: No trend data
+    pointTooltip: '{{rank}}'
+    mode:
+      net: Cumulative
+      candle: Candles
+      calendar: Calendar
+      bands: Rank Bands
+      waterfall: Daily Flow
+    hint:
+      net: Line is cumulative LP, bars are net LP per assigned game
+      candle: Daily open, close, high and low LP
+      calendar: Daily net LP and games; deeper color means bigger change
+      bands: Background shows division ranges; highlighted dots are promotions or demotions
+      waterfall: Daily LP change; only days with snapshots are counted
+    candle:
+      open: Open
+      high: High
+      low: Low
+      close: Close
+      change: '{{from}} → {{to}}'
+    calendar:
+      month: '{{month}}'
+      noGames: No games
+      unknown: LP unknown
+      tooltip: '{{games}} games · {{wins}}W {{losses}}L'
+      legendLow: Less
+      legendHigh: More
+  matches:
+    title: Ranked Solo Matches
+    filterAll: All
+    filterWin: Wins
+    filterLoss: Losses
+    victory: Victory
+    defeat: Defeat
+    empty: No matches
+    lp: LP
+    lpPending: LP pending
+    promotion: Promoted
+    demotion: Demoted
+    kda: '{{kills}} / {{deaths}} / {{assists}}'
+    cs: '{{cs}} CS'
+    damage: '{{value}} dmg'
+    gold: '{{value}} gold'
+    vision: '{{value}} vision'
+    duration: '{{minutes}} min'
+    rankChange: '{{before}} → {{after}}'
+    loadMore: Load More
+  weekdays:
+    '0': Sun
+    '1': Mon
+    '2': Tue
+    '3': Wed
+    '4': Thu
+    '5': Fri
+    '6': Sat

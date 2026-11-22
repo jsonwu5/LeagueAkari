@@ -183,6 +183,7 @@ navigation:
   sidebar:
     menu:
       match-history: Match History
+      rank-trail: Rank Trail
       ongoing-game: Ongoing Game
       automation: Automation
       toolkit: Toolkit
