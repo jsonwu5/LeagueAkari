@@ -178,16 +178,16 @@ const menu = computed(() => {
       name: t('navigation.sidebar.menu.match-history')
     },
     {
-      key: 'rank-trail',
-      icon: renderIcon(ArrowTrending20FilledIcon),
-      name: t('navigation.sidebar.menu.rank-trail')
-    },
-    {
       key: 'ongoing-game',
       icon: renderIcon(Games24FilledIcon),
       name: t('navigation.sidebar.menu.ongoing-game'),
       inProgress: shouldShowOngoingGameBadge.value,
       isDisabled: !lcs.isConnected
+    },
+    {
+      key: 'rank-trail',
+      icon: renderIcon(ArrowTrending20FilledIcon),
+      name: t('navigation.sidebar.menu.rank-trail')
     },
     {
       key: 'automation',
