@@ -2,6 +2,16 @@ rankTrail:
   title: 上分记录
   refresh: 刷新
   refreshing: 刷新中
+  exportJson: 导出 JSON
+  importJson: 导入 JSON
+  exportSuccess: 已导出 {{snapshots}} 条快照、{{matches}} 场对局到 {{path}}
+  importSuccess: 已导入 {{snapshots}} 条快照、{{matches}} 场对局
+  errorExport: 导出上分记录失败：{{reason}}
+  errorCode:
+    InvalidRankTrailFile: 无效的上分记录文件
+    InvalidRankTrailData: 无效的上分记录数据
+    InvalidDatabaseVersion: 文件来自更高版本的应用，请先更新应用
+    importDefault: 无法导入上分记录：{{reason}}
   lastSync: 上次同步 {{time}}
   neverSynced: 尚未同步
   notConnected: 未连接客户端，当前展示历史记录
@@ -29,6 +39,7 @@ rankTrail:
   overview:
     currentRank: 当前段位
     today: 今日
+    yesterday: 昨日
     week: 近 7 天
     tracked: 记录以来
     seasonRecord: 本赛季
@@ -41,6 +52,29 @@ rankTrail:
     lossStreak: '{{count}} 连败'
     noStreak: 暂无连胜
     lpUnknown: '--'
+  efficiency:
+    title: 上分效率
+    window7d: 近 7 天
+    window20Games: 近 20 局
+    lpPerGame: 净 LP / 局
+    gamesPer100Lp: 每 100 LP 所需局数
+    gamesTo100LpValue: '{{value}} 局'
+    averageLp: 平均 {{win}} / {{loss}}
+    coverage: 基于 {{games}} 场对局，其中 {{assigned}} 场可推断 LP（{{percent}}）
+    targetTitle: 目标
+    targetRemainingLp: 还差 {{lp}} LP
+    targetEmpty: 暂无段位数据
+    targetGames: 约 {{count}} 局
+    targetHours: 约 {{hours}} 小时
+    chipTrend: 前后半段
+    chipComparison: 较上期
+    chipDrawdown: 最大回撤
+    chipVolatility: 每局波动
+    chipLossStreak: 最长连败
+    dailyTitle: 每日净 LP
+    championsTitle: 英雄效率
+    empty: 当前窗口暂无对局
+    lowSample: 样本不足 5 局，效率仅供参考
   chart:
     title: LP 走势
     range7d: 近 7 天

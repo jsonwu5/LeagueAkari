@@ -65,12 +65,97 @@ export interface RankTrailPeriodStatsDto {
   games: number
   wins: number
   losses: number
+  winRate: number | null
 }
 
 export interface RankTrailSeasonStatsDto {
   wins: number
   losses: number
   winRate: number | null
+}
+
+export type RankTrailEfficiencyWindow =
+  { type: 'days'; days: number } | { type: 'games'; count: number }
+
+export interface RankTrailEfficiencyQueryDto {
+  puuid?: string
+  window: RankTrailEfficiencyWindow
+}
+
+export interface RankTrailEfficiencyDailyDto {
+  day: string
+  ts: number
+  games: number
+  wins: number
+  losses: number
+  lp: number | null
+}
+
+export interface RankTrailEfficiencyChampionDto {
+  championId: number
+  games: number
+  wins: number
+  losses: number
+  winRate: number | null
+  assigned: number
+  lp: number | null
+  lpPerGame: number | null
+}
+
+export interface RankTrailEfficiencyStabilityDto {
+  maxDrawdown: number | null
+  lpStdDev: number | null
+  longestLossStreak: number
+}
+
+export interface RankTrailEfficiencyTrendDto {
+  previousLpPerGame: number | null
+  currentLpPerGame: number | null
+  delta: number | null
+}
+
+export interface RankTrailEfficiencyComparisonDto {
+  lpPerGame: number | null
+  games: number
+  delta: number | null
+}
+
+export interface RankTrailEfficiencyTargetDto {
+  currentRankScore: number
+  nextRankScore: number | null
+  nextTier: string | null
+  nextDivision: string | null
+  remainingLp: number | null
+  gamesToTarget: number | null
+  hoursToTarget: number | null
+}
+
+export interface RankTrailEfficiencyDto {
+  window: {
+    type: RankTrailEfficiencyWindow['type']
+    value: number
+    from: number | null
+    to: number | null
+  }
+  games: number
+  wins: number
+  losses: number
+  winRate: number | null
+  lp: number | null
+  lpPerGame: number | null
+  gamesPer100Lp: number | null
+  assigned: number
+  coverage: number | null
+  avgWinLp: number | null
+  avgLossLp: number | null
+  avgGameSeconds: number | null
+  trend: RankTrailEfficiencyTrendDto
+  comparison: RankTrailEfficiencyComparisonDto
+  daily: RankTrailEfficiencyDailyDto[]
+  champions: RankTrailEfficiencyChampionDto[]
+  stability: RankTrailEfficiencyStabilityDto
+  target: RankTrailEfficiencyTargetDto | null
+  hasEnoughSamples: boolean
 }
 
 export interface RankTrailOverviewDto {
@@ -81,6 +166,7 @@ export interface RankTrailOverviewDto {
   lastSnapshotAt: string | null
   trackingSince: string | null
   today: RankTrailPeriodStatsDto
+  yesterday: RankTrailPeriodStatsDto
   week: RankTrailPeriodStatsDto
   season: RankTrailSeasonStatsDto
   tracked: {
@@ -122,4 +208,15 @@ export interface RankTrailRefreshResultDto {
   snapshotInserted: boolean
   newMatches: number
   assigned: number
+}
+
+export interface RankTrailExportResultDto {
+  path: string
+  snapshots: number
+  matches: number
+}
+
+export interface RankTrailImportResultDto {
+  snapshotsInserted: number
+  matchesInserted: number
 }

@@ -1,5 +1,9 @@
 import {
   RANK_TRAIL_MAIN_NAMESPACE,
+  type RankTrailEfficiencyDto,
+  type RankTrailEfficiencyQueryDto,
+  type RankTrailExportResultDto,
+  type RankTrailImportResultDto,
   type RankTrailMatchesQueryDto,
   type RankTrailMatchesResultDto,
   type RankTrailOverviewDto,
@@ -27,5 +31,17 @@ export class RankTrailRendererApi {
 
   getMatches(query: RankTrailMatchesQueryDto): Promise<RankTrailMatchesResultDto> {
     return this._context.ipc.call(RANK_TRAIL_MAIN_NAMESPACE, 'getMatches', query)
+  }
+
+  getEfficiency(query: RankTrailEfficiencyQueryDto): Promise<RankTrailEfficiencyDto> {
+    return this._context.ipc.call(RANK_TRAIL_MAIN_NAMESPACE, 'getEfficiency', query)
+  }
+
+  exportToJsonFile(): Promise<RankTrailExportResultDto | undefined> {
+    return this._context.ipc.call(RANK_TRAIL_MAIN_NAMESPACE, 'exportToJsonFile')
+  }
+
+  importFromJsonFile(): Promise<RankTrailImportResultDto | undefined> {
+    return this._context.ipc.call(RANK_TRAIL_MAIN_NAMESPACE, 'importFromJsonFile')
   }
 }

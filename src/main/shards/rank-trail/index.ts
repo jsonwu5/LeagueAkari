@@ -1,9 +1,11 @@
-import { IAkariShardInitDispose, Shard } from '@shared/akari-shard'
+import { IAkariShardInitDispose, Shard, SharedGlobalShard } from '@shared/akari-shard'
 import {
-  RANK_TRAIL_MAIN_NAMESPACE,
-  RANK_TRAIL_UPDATED_EVENT,
   RANKED_SOLO_QUEUE_ID,
   RANKED_SOLO_QUEUE_TYPE,
+  RANK_TRAIL_MAIN_NAMESPACE,
+  RANK_TRAIL_UPDATED_EVENT,
+  type RankTrailEfficiencyDto,
+  type RankTrailEfficiencyQueryDto,
   type RankTrailMatchDto,
   type RankTrailMatchRankDto,
   type RankTrailMatchesQueryDto,
@@ -14,6 +16,7 @@ import {
   type RankTrailSnapshotDto,
   type RankTrailSnapshotsQueryDto
 } from '@shared/shards/rank-trail'
+import { computeRankTrailEfficiency } from '@shared/shards/rank-trail/efficiency'
 import { deriveOutcome, rankScoreOf } from '@shared/shards/rank-trail/rank'
 import { LcuEvent } from '@shared/types/league-client/event'
 import { GameflowPhase } from '@shared/types/league-client/gameflow'
@@ -21,12 +24,7 @@ import { Game } from '@shared/types/league-client/match-history'
 import { RankedEntry } from '@shared/types/league-client/ranked'
 import dayjs from 'dayjs'
 import { reaction } from 'mobx'
-import {
-  FindOptionsWhere,
-  In,
-  IsNull,
-  MoreThanOrEqual
-} from 'typeorm'
+import { FindOptionsWhere, In, IsNull, MoreThanOrEqual } from 'typeorm'
 
 import { AkariIpcMain } from '../ipc'
 import { LeagueClientMain } from '../league-client'
@@ -36,6 +34,7 @@ import { RankTrailMatch } from '../storage/entities/RankTrailMatch'
 import { RankTrailSnapshot } from '../storage/entities/RankTrailSnapshot'
 import { type RankTrailMainContext } from './context'
 import { RankTrailIpcHandlers } from './ipc-handlers'
+import { RankTrailFileService } from './rank-trail-file-service'
 import { RankTrailState } from './state'
 
 const TRACKING_PHASES: GameflowPhase[] = [
@@ -55,6 +54,7 @@ export class RankTrailMain implements IAkariShardInitDispose {
 
   private readonly _logger: AkariLogger
   private readonly _context: RankTrailMainContext
+  private readonly _fileService: RankTrailFileService
   private readonly _ipcHandlers: RankTrailIpcHandlers
 
   private readonly _unsubs: Function[] = []
@@ -68,7 +68,8 @@ export class RankTrailMain implements IAkariShardInitDispose {
     ipc: AkariIpcMain,
     private readonly _storage: StorageMain,
     private readonly _leagueClient: LeagueClientMain,
-    loggerFactory: LoggerFactoryMain
+    loggerFactory: LoggerFactoryMain,
+    shared: SharedGlobalShard
   ) {
     this._logger = loggerFactory.create(RankTrailMain.id)
     this._context = {
@@ -76,9 +77,11 @@ export class RankTrailMain implements IAkariShardInitDispose {
       ipc,
       storage: _storage,
       leagueClient: _leagueClient,
-      logger: this._logger
+      logger: this._logger,
+      shared
     }
-    this._ipcHandlers = new RankTrailIpcHandlers(this._context, this)
+    this._fileService = new RankTrailFileService(this._context)
+    this._ipcHandlers = new RankTrailIpcHandlers(this._context, this, this._fileService)
   }
 
   async onInit() {
@@ -168,6 +171,7 @@ export class RankTrailMain implements IAkariShardInitDispose {
     const first = snapshots[0]
 
     const startOfToday = dayjs().startOf('day').valueOf()
+    const startOfYesterday = dayjs().subtract(1, 'day').startOf('day').valueOf()
     const startOfWeek = dayjs().subtract(6, 'day').startOf('day').valueOf()
 
     const weekMatches = await manager.find(RankTrailMatch, {
@@ -176,8 +180,12 @@ export class RankTrailMain implements IAkariShardInitDispose {
     })
 
     const todayMatches = weekMatches.filter((m) => m.gameCreation >= startOfToday)
+    const yesterdayMatches = weekMatches.filter(
+      (m) => m.gameCreation >= startOfYesterday && m.gameCreation < startOfToday
+    )
 
     const today = this._periodStats(snapshots, todayMatches, startOfToday)
+    const yesterday = this._periodStats(snapshots, yesterdayMatches, startOfYesterday, startOfToday)
     const week = this._periodStats(snapshots, weekMatches, startOfWeek)
 
     const streak = this._calcStreak(weekMatches)
@@ -197,11 +205,13 @@ export class RankTrailMain implements IAkariShardInitDispose {
       lastSnapshotAt: latest.capturedAt.toISOString(),
       trackingSince: first.capturedAt.toISOString(),
       today,
+      yesterday,
       week,
       season: {
         wins: latest.wins,
         losses: latest.losses,
-        winRate: latest.wins + latest.losses > 0 ? latest.wins / (latest.wins + latest.losses) : null
+        winRate:
+          latest.wins + latest.losses > 0 ? latest.wins / (latest.wins + latest.losses) : null
       },
       tracked: {
         lp: snapshots.length >= 2 ? latest.rankScore - first.rankScore : null,
@@ -294,6 +304,78 @@ export class RankTrailMain implements IAkariShardInitDispose {
       pageSize,
       total
     }
+  }
+
+  async getEfficiency(query: RankTrailEfficiencyQueryDto): Promise<RankTrailEfficiencyDto> {
+    const resolved = await this._resolvePuuid(query.puuid)
+
+    if (!resolved) {
+      return computeRankTrailEfficiency({ matches: [], snapshots: [], window: query.window })
+    }
+
+    const manager = this._storage.dataSource.manager
+    const now = Date.now()
+
+    let matches: RankTrailMatch[]
+    let snapshotFrom: number | null = null
+
+    if (query.window.type === 'games') {
+      const count = Math.min(Math.max(query.window.count, 1), 200)
+
+      matches = await manager.find(RankTrailMatch, {
+        where: { puuid: resolved },
+        order: { gameCreation: 'DESC' },
+        take: count * 2 + 20
+      })
+      matches.reverse()
+
+      if (matches.length) {
+        snapshotFrom = matches[0].gameCreation - 60_000
+      }
+    } else {
+      const days = Math.min(Math.max(query.window.days, 1), 365)
+
+      snapshotFrom = dayjs(now)
+        .subtract(days * 2 - 1, 'day')
+        .startOf('day')
+        .valueOf()
+
+      matches = await manager.find(RankTrailMatch, {
+        where: { puuid: resolved, gameCreation: MoreThanOrEqual(snapshotFrom) },
+        order: { gameCreation: 'ASC' },
+        take: 4000
+      })
+    }
+
+    const [snapshots, latest] = await Promise.all([
+      snapshotFrom === null
+        ? Promise.resolve([])
+        : manager.find(RankTrailSnapshot, {
+            where: { puuid: resolved, capturedAt: MoreThanOrEqual(new Date(snapshotFrom)) },
+            order: { capturedAt: 'ASC', id: 'ASC' },
+            take: 8000
+          }),
+      manager.findOne(RankTrailSnapshot, {
+        where: { puuid: resolved },
+        order: { capturedAt: 'DESC', id: 'DESC' }
+      })
+    ])
+
+    return computeRankTrailEfficiency({
+      matches: matches.map((match) => ({
+        gameCreation: match.gameCreation,
+        gameDuration: match.gameDuration,
+        win: match.win === 1,
+        championId: match.championId,
+        lpDelta: match.lpDelta
+      })),
+      snapshots: snapshots.map((snapshot) => ({
+        capturedAt: snapshot.capturedAt.getTime(),
+        rankScore: snapshot.rankScore
+      })),
+      window: query.window,
+      currentRankScore: latest?.rankScore ?? null
+    })
   }
 
   private async _doRefresh(): Promise<RankTrailRefreshResultDto> {
@@ -429,9 +511,8 @@ export class RankTrailMain implements IAkariShardInitDispose {
   }
 
   private async _syncMatches(puuid: string) {
-    const matchHistory = (
-      await this._leagueClient.api.matchHistory.getMatchHistory(puuid, 0, 19)
-    ).data
+    const matchHistory = (await this._leagueClient.api.matchHistory.getMatchHistory(puuid, 0, 19))
+      .data
 
     const games = (matchHistory.games?.games ?? []).filter(
       (game) => game.queueId === RANKED_SOLO_QUEUE_ID
@@ -471,9 +552,7 @@ export class RankTrailMain implements IAkariShardInitDispose {
     let game = summary
 
     const findParticipant = (candidate: Game) => {
-      const identity = candidate.participantIdentities?.find(
-        (item) => item.player?.puuid === puuid
-      )
+      const identity = candidate.participantIdentities?.find((item) => item.player?.puuid === puuid)
 
       if (!identity) {
         return null
@@ -642,20 +721,22 @@ export class RankTrailMain implements IAkariShardInitDispose {
   private _periodStats(
     snapshots: RankTrailSnapshot[],
     matches: RankTrailMatch[],
-    start: number
+    start: number,
+    end?: number
   ): RankTrailPeriodStatsDto {
     const wins = matches.filter((match) => match.win === 1).length
     const losses = matches.length - wins
 
-    const periodSnapshots = snapshots.filter(
-      (snapshot) => snapshot.capturedAt.getTime() >= start
-    )
+    const periodSnapshots = snapshots.filter((snapshot) => {
+      const time = snapshot.capturedAt.getTime()
+
+      return time >= start && (end === undefined || time < end)
+    })
 
     let lp: number | null = null
 
     if (periodSnapshots.length >= 2) {
-      lp =
-        periodSnapshots[periodSnapshots.length - 1].rankScore - periodSnapshots[0].rankScore
+      lp = periodSnapshots[periodSnapshots.length - 1].rankScore - periodSnapshots[0].rankScore
     } else {
       const assigned = matches.filter((match) => match.lpDelta !== null)
       if (assigned.length) {
@@ -663,7 +744,13 @@ export class RankTrailMain implements IAkariShardInitDispose {
       }
     }
 
-    return { lp, games: matches.length, wins, losses }
+    return {
+      lp,
+      games: matches.length,
+      wins,
+      losses,
+      winRate: matches.length ? wins / matches.length : null
+    }
   }
 
   private _calcStreak(matches: RankTrailMatch[]) {
@@ -716,8 +803,9 @@ export class RankTrailMain implements IAkariShardInitDispose {
       current: null,
       lastSnapshotAt: null,
       trackingSince: null,
-      today: { lp: null, games: 0, wins: 0, losses: 0 },
-      week: { lp: null, games: 0, wins: 0, losses: 0 },
+      today: { lp: null, games: 0, wins: 0, losses: 0, winRate: null },
+      yesterday: { lp: null, games: 0, wins: 0, losses: 0, winRate: null },
+      week: { lp: null, games: 0, wins: 0, losses: 0, winRate: null },
       season: { wins: 0, losses: 0, winRate: null },
       tracked: { lp: null, games: 0, since: null },
       streak: { type: null, count: 0 }
@@ -773,8 +861,7 @@ export class RankTrailMain implements IAkariShardInitDispose {
       lpDelta: match.lpDelta,
       rankBefore,
       rankAfter,
-      outcome:
-        match.outcome === 'promotion' || match.outcome === 'demotion' ? match.outcome : null
+      outcome: match.outcome === 'promotion' || match.outcome === 'demotion' ? match.outcome : null
     }
   }
 

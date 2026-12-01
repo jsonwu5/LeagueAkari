@@ -2,6 +2,16 @@ rankTrail:
   title: Rank Trail
   refresh: Refresh
   refreshing: Refreshing
+  exportJson: Export JSON
+  importJson: Import JSON
+  exportSuccess: Exported {{snapshots}} snapshots and {{matches}} matches to {{path}}
+  importSuccess: Imported {{snapshots}} snapshots and {{matches}} matches
+  errorExport: 'Failed to export rank trail data: {{reason}}'
+  errorCode:
+    InvalidRankTrailFile: Invalid rank trail file
+    InvalidRankTrailData: Invalid rank trail data
+    InvalidDatabaseVersion: The file comes from a newer app version; update the app first
+    importDefault: 'Failed to import rank trail data: {{reason}}'
   lastSync: Last synced {{time}}
   neverSynced: Not synced yet
   notConnected: Client not connected, showing recorded history
@@ -29,6 +39,7 @@ rankTrail:
   overview:
     currentRank: Current Rank
     today: Today
+    yesterday: Yesterday
     week: Last 7 Days
     tracked: Since Tracking
     seasonRecord: This Season
@@ -41,6 +52,29 @@ rankTrail:
     lossStreak: '{{count}} loss streak'
     noStreak: No streak
     lpUnknown: '--'
+  efficiency:
+    title: LP Efficiency
+    window7d: Last 7 Days
+    window20Games: Last 20 Games
+    lpPerGame: Net LP / Game
+    gamesPer100Lp: Games per 100 LP
+    gamesTo100LpValue: '{{value}} games'
+    averageLp: Avg {{win}} / {{loss}}
+    coverage: '{{games}} games, {{assigned}} with inferred LP ({{percent}})'
+    targetTitle: Goal
+    targetRemainingLp: '{{lp}} LP to go'
+    targetEmpty: No rank data
+    targetGames: '~{{count}} games'
+    targetHours: '~{{hours}} h'
+    chipTrend: Halves
+    chipComparison: vs previous
+    chipDrawdown: Max drawdown
+    chipVolatility: Volatility
+    chipLossStreak: Loss streak
+    dailyTitle: Daily Net LP
+    championsTitle: Champion Efficiency
+    empty: No games in this window
+    lowSample: Fewer than 5 games, efficiency is indicative only
   chart:
     title: LP Trend
     range7d: 7 Days

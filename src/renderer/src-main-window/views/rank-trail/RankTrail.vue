@@ -17,7 +17,22 @@
         }}
       </span>
       <div class="flex-1"></div>
+      <NButton size="small" :loading="exporting" @click="handleExport">
+        <template #icon>
+          <NIcon><DownloadOutlined /></NIcon>
+        </template>
+        {{ t('rankTrail.exportJson') }}
+      </NButton>
+      <NButton size="small" :loading="importing" @click="handleImport">
+        <template #icon>
+          <NIcon><UploadOutlined /></NIcon>
+        </template>
+        {{ t('rankTrail.importJson') }}
+      </NButton>
       <NButton size="small" :loading="store.refreshing" @click="handleRefresh">
+        <template #icon>
+          <NIcon><SyncOutlined /></NIcon>
+        </template>
         {{ store.refreshing ? t('rankTrail.refreshing') : t('rankTrail.refresh') }}
       </NButton>
     </div>
@@ -61,7 +76,7 @@
         </div>
 
         <template v-else>
-          <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <div class="grid grid-cols-2 gap-3 xl:grid-cols-5">
             <div class="rounded-lg bg-black/5 p-4 dark:bg-white/5">
               <div class="text-xs text-black/50 dark:text-white/50">
                 {{ t('rankTrail.overview.currentRank') }}
@@ -86,6 +101,30 @@
                 ·
                 {{ t('rankTrail.overview.wins', { count: store.overview.today.wins }) }}
                 {{ t('rankTrail.overview.losses', { count: store.overview.today.losses }) }}
+                <template v-if="store.overview.today.winRate !== null">
+                  · {{ formatPercent(store.overview.today.winRate) }}
+                </template>
+                <template v-if="streakLabel">
+                  · <span class="font-semibold" :class="streakClass">{{ streakLabel }}</span>
+                </template>
+              </div>
+            </div>
+
+            <div class="rounded-lg bg-black/5 p-4 dark:bg-white/5">
+              <div class="text-xs text-black/50 dark:text-white/50">
+                {{ t('rankTrail.overview.yesterday') }}
+              </div>
+              <div class="mt-1 text-xl font-bold" :class="lpClass(store.overview.yesterday.lp)">
+                {{ formatLp(store.overview.yesterday.lp) }}
+              </div>
+              <div class="mt-1 text-xs text-black/45 dark:text-white/45">
+                {{ t('rankTrail.overview.games', { count: store.overview.yesterday.games }) }}
+                ·
+                {{ t('rankTrail.overview.wins', { count: store.overview.yesterday.wins }) }}
+                {{ t('rankTrail.overview.losses', { count: store.overview.yesterday.losses }) }}
+                <template v-if="store.overview.yesterday.winRate !== null">
+                  · {{ formatPercent(store.overview.yesterday.winRate) }}
+                </template>
               </div>
             </div>
 
@@ -101,6 +140,9 @@
                 ·
                 {{ t('rankTrail.overview.wins', { count: store.overview.week.wins }) }}
                 {{ t('rankTrail.overview.losses', { count: store.overview.week.losses }) }}
+                <template v-if="store.overview.week.winRate !== null">
+                  · {{ formatPercent(store.overview.week.winRate) }}
+                </template>
               </div>
             </div>
 
@@ -123,13 +165,277 @@
           </div>
 
           <div class="rounded-lg bg-black/5 p-4 dark:bg-white/5">
+            <div class="mb-3 flex flex-wrap items-center gap-3">
+              <span class="text-sm font-bold text-black/75 dark:text-white/75">
+                {{ t('rankTrail.efficiency.title') }}
+              </span>
+              <div class="flex-1"></div>
+              <div class="flex w-4 shrink-0 items-center justify-center">
+                <NSpin v-if="efficiencyLoading" size="small" />
+              </div>
+              <NRadioGroup v-model:value="efficiencyWindow" size="small">
+                <NRadioButton value="7d">
+                  {{ t('rankTrail.efficiency.window7d') }}
+                </NRadioButton>
+                <NRadioButton value="20games">
+                  {{ t('rankTrail.efficiency.window20Games') }}
+                </NRadioButton>
+              </NRadioGroup>
+            </div>
+
+            <div
+              v-if="efficiencyLoading && !efficiency"
+              class="flex items-center justify-center py-6 text-black/40 dark:text-white/40"
+            >
+              <NSpin size="small" />
+            </div>
+
+            <div
+              v-else-if="!efficiency || efficiency.games === 0"
+              class="py-6 text-center text-xs text-black/35 dark:text-white/35"
+            >
+              {{ t('rankTrail.efficiency.empty') }}
+            </div>
+
+            <div
+              v-else
+              class="transition-opacity duration-200"
+              :class="efficiencyLoading ? 'opacity-60' : 'opacity-100'"
+            >
+              <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
+                <div class="rounded-md bg-white/40 p-3 dark:bg-white/5">
+                  <div class="text-xs text-black/50 dark:text-white/50">
+                    {{ t('rankTrail.efficiency.lpPerGame') }}
+                  </div>
+                  <div class="mt-1 text-xl font-bold" :class="lpClass(efficiency.lpPerGame)">
+                    {{ formatLpPerGame(efficiency.lpPerGame) }}
+                  </div>
+                </div>
+
+                <div class="rounded-md bg-white/40 p-3 dark:bg-white/5">
+                  <div class="text-xs text-black/50 dark:text-white/50">
+                    {{ t('rankTrail.efficiency.gamesPer100Lp') }}
+                  </div>
+                  <div class="mt-1 text-xl font-bold text-black/85 dark:text-white/85">
+                    {{ formatGamesPer100Lp(efficiency.gamesPer100Lp) }}
+                  </div>
+                </div>
+
+                <div class="col-span-2 rounded-md bg-white/40 p-3 md:col-span-1 dark:bg-white/5">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <div class="text-xs text-black/50 dark:text-white/50">
+                      {{ t('rankTrail.efficiency.targetTitle') }}
+                    </div>
+                    <div class="truncate text-sm font-bold text-black/85 dark:text-white/85">
+                      {{ targetRankLabel ?? t('rankTrail.overview.lpUnknown') }}
+                    </div>
+                  </div>
+                  <template v-if="hasTarget">
+                    <div class="mt-2.5">
+                      <NProgress
+                        type="line"
+                        :percentage="targetProgress"
+                        :height="6"
+                        :show-indicator="false"
+                        color="#f83f6f"
+                      />
+                    </div>
+                    <div
+                      class="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-black/45 dark:text-white/45"
+                    >
+                      <span>
+                        {{
+                          t('rankTrail.efficiency.targetRemainingLp', {
+                            lp: efficiency.target!.remainingLp
+                          })
+                        }}
+                      </span>
+                      <span v-if="targetGamesLabel">{{ targetGamesLabel }}</span>
+                      <span v-if="targetHoursLabel">{{ targetHoursLabel }}</span>
+                    </div>
+                  </template>
+                  <div v-else class="mt-2 text-xs text-black/40 dark:text-white/40">
+                    {{ t('rankTrail.efficiency.targetEmpty') }}
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-3 text-xs text-black/45 dark:text-white/45">
+                {{ t('rankTrail.overview.games', { count: efficiency.games }) }}
+                ·
+                {{ t('rankTrail.overview.wins', { count: efficiency.wins }) }}
+                {{ t('rankTrail.overview.losses', { count: efficiency.losses }) }}
+                <template v-if="efficiency.winRate !== null">
+                  · {{ formatPercent(efficiency.winRate) }}
+                </template>
+                <template v-if="efficiency.avgWinLp !== null || efficiency.avgLossLp !== null">
+                  ·
+                  {{
+                    t('rankTrail.efficiency.averageLp', {
+                      win: formatSignedValue(efficiency.avgWinLp),
+                      loss: formatSignedValue(efficiency.avgLossLp)
+                    })
+                  }}
+                </template>
+              </div>
+
+              <div class="mt-1 text-[11px] text-black/40 dark:text-white/40">
+                {{
+                  t('rankTrail.efficiency.coverage', {
+                    games: efficiency.games,
+                    assigned: efficiency.assigned,
+                    percent: formatPercent(efficiency.coverage)
+                  })
+                }}
+              </div>
+
+              <div class="mt-2 flex flex-wrap items-center gap-2">
+                <div
+                  v-if="trendValueLabel"
+                  class="flex items-center gap-1.5 rounded-full bg-black/5 px-2.5 py-1 text-[11px] dark:bg-white/5"
+                >
+                  <span class="text-black/40 dark:text-white/40">
+                    {{ t('rankTrail.efficiency.chipTrend') }}
+                  </span>
+                  <span class="font-semibold text-black/70 dark:text-white/70">
+                    {{ trendValueLabel }}
+                  </span>
+                </div>
+
+                <div
+                  v-if="comparisonValueLabel"
+                  class="flex items-center gap-1.5 rounded-full bg-black/5 px-2.5 py-1 text-[11px] dark:bg-white/5"
+                >
+                  <span class="text-black/40 dark:text-white/40">
+                    {{ t('rankTrail.efficiency.chipComparison') }}
+                  </span>
+                  <span class="font-semibold" :class="lpClass(efficiency.comparison.delta)">
+                    {{ comparisonValueLabel }}
+                  </span>
+                </div>
+
+                <div
+                  v-if="drawdownValueLabel"
+                  class="flex items-center gap-1.5 rounded-full bg-black/5 px-2.5 py-1 text-[11px] dark:bg-white/5"
+                >
+                  <span class="text-black/40 dark:text-white/40">
+                    {{ t('rankTrail.efficiency.chipDrawdown') }}
+                  </span>
+                  <span class="font-semibold text-black/70 dark:text-white/70">
+                    {{ drawdownValueLabel }}
+                  </span>
+                </div>
+
+                <div
+                  v-if="volatilityValueLabel"
+                  class="flex items-center gap-1.5 rounded-full bg-black/5 px-2.5 py-1 text-[11px] dark:bg-white/5"
+                >
+                  <span class="text-black/40 dark:text-white/40">
+                    {{ t('rankTrail.efficiency.chipVolatility') }}
+                  </span>
+                  <span class="font-semibold text-black/70 dark:text-white/70">
+                    {{ volatilityValueLabel }}
+                  </span>
+                </div>
+
+                <div
+                  v-if="lossStreakValueLabel !== null"
+                  class="flex items-center gap-1.5 rounded-full bg-black/5 px-2.5 py-1 text-[11px] dark:bg-white/5"
+                >
+                  <span class="text-black/40 dark:text-white/40">
+                    {{ t('rankTrail.efficiency.chipLossStreak') }}
+                  </span>
+                  <span class="font-semibold text-black/70 dark:text-white/70">
+                    {{ lossStreakValueLabel }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="mt-3 grid gap-3 md:grid-cols-2">
+                <div class="rounded-md bg-white/40 p-3 dark:bg-white/5">
+                  <div class="mb-2 text-xs text-black/50 dark:text-white/50">
+                    {{ t('rankTrail.efficiency.dailyTitle') }}
+                  </div>
+                  <div class="h-32">
+                    <Bar
+                      v-if="dailyChart.hasData"
+                      :data="dailyChart.data"
+                      :options="dailyChart.options"
+                    />
+                    <div
+                      v-else
+                      class="flex h-full items-center justify-center text-xs text-black/35 dark:text-white/35"
+                    >
+                      {{ t('rankTrail.chart.noData') }}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="rounded-md bg-white/40 p-3 dark:bg-white/5">
+                  <div class="mb-2 text-xs text-black/50 dark:text-white/50">
+                    {{ t('rankTrail.efficiency.championsTitle') }}
+                  </div>
+                  <div class="flex min-h-32 flex-col gap-1.5">
+                    <div
+                      v-for="champion in topChampions"
+                      :key="champion.championId"
+                      class="flex items-center gap-2"
+                    >
+                      <ChampionIcon
+                        :champion-id="champion.championId"
+                        class="size-6 shrink-0 rounded"
+                        :stretched="false"
+                      />
+                      <span
+                        class="min-w-0 flex-1 truncate text-xs text-black/70 dark:text-white/70"
+                      >
+                        {{ resources.champions.name(champion.championId) }}
+                      </span>
+                      <span class="shrink-0 text-[11px] text-black/40 dark:text-white/40">
+                        {{ t('rankTrail.overview.games', { count: champion.games }) }}
+                        <template v-if="champion.winRate !== null">
+                          · {{ formatPercent(champion.winRate) }}
+                        </template>
+                      </span>
+                      <span
+                        class="w-20 shrink-0 text-right text-xs font-semibold whitespace-nowrap"
+                        :class="lpClass(champion.lpPerGame)"
+                      >
+                        {{ formatLpPerGame(champion.lpPerGame) }}
+                      </span>
+                    </div>
+                    <div
+                      v-if="!topChampions.length"
+                      class="py-4 text-center text-xs text-black/35 dark:text-white/35"
+                    >
+                      {{ t('rankTrail.matches.empty') }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                v-if="!efficiency.hasEnoughSamples"
+                class="mt-2 text-[11px] text-amber-600 dark:text-amber-400"
+              >
+                {{ t('rankTrail.efficiency.lowSample') }}
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-lg bg-black/5 p-4 dark:bg-white/5">
             <div class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
               <span class="text-sm font-bold text-black/75 dark:text-white/75">
                 {{ t('rankTrail.chart.title') }}
               </span>
-              <span class="text-[11px] text-black/40 dark:text-white/40">
+              <NTooltip trigger="hover" :delay="300">
+                <template #trigger>
+                  <NIcon class="cursor-help text-sm text-black/30 dark:text-white/30">
+                    <Info20Regular />
+                  </NIcon>
+                </template>
                 {{ chartHint }}
-              </span>
+              </NTooltip>
               <div class="flex-1"></div>
               <NRadioGroup v-model:value="chartMode" size="small" data-chart-modes>
                 <NRadioButton value="net">{{ t('rankTrail.chart.mode.net') }}</NRadioButton>
@@ -202,6 +508,8 @@
                   </div>
                   <div class="text-[11px] text-black/40 dark:text-white/40">
                     {{ t('rankTrail.overview.games', { count: champion.games }) }}
+                    · KDA
+                    {{ formatKda(champion.kills, champion.deaths, champion.assists) }}
                   </div>
                 </div>
                 <div class="text-sm font-bold" :class="winRateClass(champion.winRate)">
@@ -377,6 +685,8 @@ import { RankTrailRenderer } from '@renderer-shared/shards/rank-trail'
 import { useRankTrailStore } from '@renderer-shared/shards/rank-trail/store'
 import type { LcuOrSgpGameDetails, LcuOrSgpGameSummary } from '@shared/data-adapter/wrapper'
 import type {
+  RankTrailEfficiencyDto,
+  RankTrailEfficiencyWindow,
   RankTrailMatchDto,
   RankTrailMatchRankDto,
   RankTrailSnapshotDto
@@ -386,7 +696,8 @@ import {
   RANK_TRAIL_TIER_ORDER,
   isApexTier
 } from '@shared/shards/rank-trail/rank'
-import { ArrowTrending20Filled } from '@vicons/fluent'
+import { DownloadOutlined, SyncOutlined, UploadOutlined } from '@vicons/antd'
+import { ArrowTrending20Filled, Info20Regular } from '@vicons/fluent'
 import {
   BarController,
   BarElement,
@@ -401,10 +712,19 @@ import {
 } from 'chart.js'
 import dayjs from 'dayjs'
 import { useTranslation } from 'i18next-vue'
-import { NButton, NIcon, NRadioButton, NRadioGroup, NSpin } from 'naive-ui'
+import {
+  NButton,
+  NIcon,
+  NProgress,
+  NRadioButton,
+  NRadioGroup,
+  NSpin,
+  NTooltip,
+  useMessage
+} from 'naive-ui'
 import PQueue from 'p-queue'
-import { computed, onActivated, ref, shallowReactive, watch } from 'vue'
-import { Line } from 'vue-chartjs'
+import { computed, onActivated, ref, shallowReactive, shallowRef, watch } from 'vue'
+import { Bar, Line } from 'vue-chartjs'
 
 import ChampionIcon from '@renderer-shared/components/widgets/ChampionIcon.vue'
 import ItemDisplay from '@renderer-shared/components/widgets/ItemDisplay.vue'
@@ -441,12 +761,18 @@ const lcs = useLeagueClientStore()
 const lc = useInstance(LeagueClientRenderer)
 const rt = useInstance(RankTrailRenderer)
 const store = useRankTrailStore()
+const message = useMessage()
 
 const chartRange = ref<ChartRange>('7d')
 const chartMode = ref<ChartMode>('net')
 const resultFilter = ref<ResultFilter>('all')
 const loadingMore = ref(false)
+const exporting = ref(false)
+const importing = ref(false)
 const lastPuuid = ref<string | null>(null)
+const efficiencyWindow = ref<'7d' | '20games'>('7d')
+const efficiency = shallowRef<RankTrailEfficiencyDto | null>(null)
+const efficiencyLoading = ref(false)
 
 const summaryCache = shallowReactive(new Map<number, LcuOrSgpGameSummary>())
 const detailCache = shallowReactive(new Map<number, LcuOrSgpGameDetails>())
@@ -457,6 +783,34 @@ const summaryQueue = new PQueue({ concurrency: 4 })
 
 const currentPuuid = computed(() => lcs.summoner.me?.puuid ?? store.overview?.puuid ?? undefined)
 const displayPuuid = computed(() => store.overview?.puuid ?? lcs.summoner.me?.puuid ?? undefined)
+
+const efficiencyQuery = computed<RankTrailEfficiencyWindow>(() =>
+  efficiencyWindow.value === '7d' ? { type: 'days', days: 7 } : { type: 'games', count: 20 }
+)
+
+let efficiencyRequestId = 0
+
+const loadEfficiency = async () => {
+  const requestId = ++efficiencyRequestId
+
+  efficiencyLoading.value = true
+
+  try {
+    const result = await rt.getEfficiency(efficiencyQuery.value, displayPuuid.value)
+
+    if (requestId === efficiencyRequestId) {
+      efficiency.value = result
+    }
+  } catch {
+    if (requestId === efficiencyRequestId) {
+      efficiency.value = null
+    }
+  } finally {
+    if (requestId === efficiencyRequestId) {
+      efficiencyLoading.value = false
+    }
+  }
+}
 
 const currentRankShort = computed(() => {
   const rank = store.overview?.current
@@ -608,7 +962,11 @@ const formatSignedLp = (value: number | null) => {
     return '0 LP'
   }
 
-  return `${value > 0 ? '+' : ''}${value} LP`
+  return `${value > 0 ? '+' : ''}${Number(value.toFixed(1))} LP`
+}
+
+const formatKda = (kills: number, deaths: number, assists: number) => {
+  return Number(((kills + assists) / Math.max(deaths, 1)).toFixed(1))
 }
 
 const formatTsFull = (ts: number) => formatFullTime(dayjs(ts).toISOString())
@@ -1122,6 +1480,173 @@ const modeChart = computed<ChartDisplay>(() => {
 
 const chartPlugins = computed(() => (chartMode.value === 'bands' ? [rankBandsPlugin] : []))
 
+const targetRankLabel = computed(() => {
+  const target = efficiency.value?.target
+
+  if (!target?.nextTier) {
+    return null
+  }
+
+  return isApexTier(target.nextTier)
+    ? tierName(target.nextTier)
+    : `${tierName(target.nextTier)} ${target.nextDivision ?? ''}`.trim()
+})
+
+const hasTarget = computed(() => {
+  const target = efficiency.value?.target
+
+  return !!target && target.nextRankScore !== null && target.remainingLp !== null
+})
+
+const targetProgress = computed(() => {
+  const target = efficiency.value?.target
+
+  if (!target || target.nextRankScore === null) {
+    return 0
+  }
+
+  return Math.min(Math.max(target.currentRankScore % 100, 0), 100)
+})
+
+const targetGamesLabel = computed(() => {
+  const target = efficiency.value?.target
+
+  if (!target || target.gamesToTarget === null) {
+    return null
+  }
+
+  return t('rankTrail.efficiency.targetGames', { count: target.gamesToTarget })
+})
+
+const targetHoursLabel = computed(() => {
+  const target = efficiency.value?.target
+
+  if (!target || target.hoursToTarget === null) {
+    return null
+  }
+
+  return t('rankTrail.efficiency.targetHours', { hours: target.hoursToTarget.toFixed(1) })
+})
+
+const trendValueLabel = computed(() => {
+  const trend = efficiency.value?.trend
+
+  if (trend?.previousLpPerGame == null || trend.currentLpPerGame == null) {
+    return null
+  }
+
+  return `${formatSignedLp(trend.previousLpPerGame)} → ${formatSignedLp(trend.currentLpPerGame)}`
+})
+
+const comparisonValueLabel = computed(() => {
+  const comparison = efficiency.value?.comparison
+
+  if (!comparison || comparison.delta === null) {
+    return null
+  }
+
+  return `${comparison.delta > 0 ? '+' : ''}${Number(comparison.delta.toFixed(1))}`
+})
+
+const drawdownValueLabel = computed(() => {
+  const stability = efficiency.value?.stability
+
+  return stability?.maxDrawdown != null ? `${stability.maxDrawdown} LP` : null
+})
+
+const volatilityValueLabel = computed(() => {
+  const stability = efficiency.value?.stability
+
+  return stability?.lpStdDev != null ? `${Number(stability.lpStdDev.toFixed(1))} LP` : null
+})
+
+const lossStreakValueLabel = computed(() => efficiency.value?.stability?.longestLossStreak ?? null)
+
+const streakLabel = computed(() => {
+  const streak = store.overview?.streak
+
+  if (!streak?.type || streak.count < 2) {
+    return null
+  }
+
+  return streak.type === 'win'
+    ? t('rankTrail.overview.winStreak', { count: streak.count })
+    : t('rankTrail.overview.lossStreak', { count: streak.count })
+})
+
+const streakClass = computed(() =>
+  store.overview?.streak?.type === 'win' ? 'text-emerald-500' : 'text-red-500'
+)
+
+const topChampions = computed(() => efficiency.value?.champions.slice(0, 5) ?? [])
+
+const dailyChart = computed(() => {
+  const points = efficiency.value?.daily ?? []
+  const options = baseChartOptions()
+
+  return {
+    hasData: points.some((point) => point.lp !== null),
+    data: {
+      labels: points.map((point) => dayjs(point.day).format('MM-DD')),
+      datasets: [
+        {
+          type: 'bar' as const,
+          label: t('rankTrail.efficiency.dailyTitle'),
+          data: points.map((point) => point.lp),
+          backgroundColor: points.map((point) =>
+            point.lp === null ? 'transparent' : point.lp >= 0 ? WIN_FILL : LOSS_FILL
+          ),
+          borderRadius: 2,
+          yAxisID: 'y'
+        }
+      ]
+    },
+    options: {
+      ...options,
+      interaction: {
+        mode: 'index' as const,
+        intersect: false
+      },
+      plugins: {
+        ...options.plugins,
+        tooltip: {
+          mode: 'index' as const,
+          intersect: false,
+          callbacks: {
+            label: (context: any) => {
+              const point = points[context.dataIndex]
+
+              if (!point) {
+                return ''
+              }
+
+              return [
+                formatSignedLp(point.lp),
+                t('rankTrail.overview.games', { count: point.games }),
+                t('rankTrail.overview.wins', { count: point.wins }),
+                t('rankTrail.overview.losses', { count: point.losses })
+              ]
+            }
+          }
+        }
+      },
+      scales: {
+        x: xScaleOptions(),
+        y: {
+          grid: {
+            color: gridColor()
+          },
+          ticks: {
+            maxTicksLimit: 4,
+            color: tickColor(),
+            callback: (value: any) => formatSignedLp(Number(value))
+          }
+        }
+      }
+    }
+  }
+})
+
 const visibleMatches = computed(() => {
   if (resultFilter.value === 'all') {
     return store.matches
@@ -1241,9 +1766,82 @@ const initialize = async (allowRefresh: boolean) => {
   }
 }
 
-const handleRefresh = () => {
+const handleRefresh = async () => {
   const puuid = lcs.summoner.me?.puuid ?? lastPuuid.value ?? undefined
-  void rt.refresh(puuid)
+  await rt.refresh(puuid)
+  await loadEfficiency()
+}
+
+const handleExport = async () => {
+  if (exporting.value) {
+    return
+  }
+
+  exporting.value = true
+
+  try {
+    const result = await rt.exportData()
+
+    if (result) {
+      message.success(() =>
+        t('rankTrail.exportSuccess', {
+          snapshots: result.snapshots,
+          matches: result.matches,
+          path: result.path
+        })
+      )
+    }
+  } catch (error: any) {
+    message.error(() =>
+      t('rankTrail.errorExport', {
+        reason: error?.message ?? String(error)
+      })
+    )
+  } finally {
+    exporting.value = false
+  }
+}
+
+const handleImport = async () => {
+  if (importing.value) {
+    return
+  }
+
+  importing.value = true
+
+  try {
+    const result = await rt.importData(displayPuuid.value)
+
+    if (result) {
+      message.success(() =>
+        t('rankTrail.importSuccess', {
+          snapshots: result.snapshotsInserted,
+          matches: result.matchesInserted
+        })
+      )
+    }
+  } catch (error: any) {
+    switch (error?.code) {
+      case 'InvalidRankTrailFile':
+        message.error(() => t('rankTrail.errorCode.InvalidRankTrailFile'))
+        break
+      case 'InvalidRankTrailData':
+        message.error(() => t('rankTrail.errorCode.InvalidRankTrailData'))
+        break
+      case 'InvalidDatabaseVersion':
+        message.error(() => t('rankTrail.errorCode.InvalidDatabaseVersion'))
+        break
+      default:
+        message.error(() =>
+          t('rankTrail.errorCode.importDefault', {
+            reason: error?.message ?? String(error)
+          })
+        )
+        break
+    }
+  } finally {
+    importing.value = false
+  }
 }
 
 const loadMoreMatches = async () => {
@@ -1356,6 +1954,30 @@ const formatLp = (lp: number | null) => {
   return `${lp > 0 ? '+' : ''}${lp} LP`
 }
 
+const formatLpPerGame = (value: number | null) => {
+  if (value === null) {
+    return t('rankTrail.overview.lpUnknown')
+  }
+
+  return `${value > 0 ? '+' : ''}${value.toFixed(1)} LP`
+}
+
+const formatGamesPer100Lp = (value: number | null) => {
+  if (value === null) {
+    return t('rankTrail.overview.lpUnknown')
+  }
+
+  return t('rankTrail.efficiency.gamesTo100LpValue', { value: value.toFixed(1) })
+}
+
+const formatSignedValue = (value: number | null) => {
+  if (value === null) {
+    return t('rankTrail.overview.lpUnknown')
+  }
+
+  return `${value > 0 ? '+' : ''}${Math.round(value)}`
+}
+
 const formatMatchLp = (lp: number | null) => {
   if (lp === null) {
     return t('rankTrail.matches.lpPending')
@@ -1417,7 +2039,7 @@ const formatFullTime = (iso: string) => {
 }
 
 const formatChartLabel = (iso: string) => {
-  return `${formatWeekday(iso)} ${dayjs(iso).format('MM-DD HH:mm')}`
+  return dayjs(iso).format('MM-DD HH:mm')
 }
 
 const formatSyncTime = (iso: string) => {
@@ -1429,6 +2051,7 @@ let activatedOnce = false
 onActivated(() => {
   void initialize(lcs.isConnected && !activatedOnce).then(() => ensureSummaries())
   ensureSummaries()
+  void loadEfficiency()
   activatedOnce = true
 })
 
@@ -1451,7 +2074,15 @@ watch(
 watch(displayPuuid, () => {
   summaryFailed.clear()
   ensureSummaries()
+  void loadEfficiency()
 })
+
+watch(efficiencyWindow, () => void loadEfficiency())
+
+watch(
+  () => store.overview?.lastSnapshotAt,
+  () => void loadEfficiency()
+)
 
 watch(
   () => lcs.isConnected,

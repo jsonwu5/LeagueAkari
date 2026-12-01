@@ -2,7 +2,8 @@ import { Dep, IAkariShardInitDispose, Shard } from '@shared/akari-shard'
 import {
   RANK_TRAIL_MAIN_NAMESPACE,
   RANK_TRAIL_RENDERER_NAMESPACE,
-  RANK_TRAIL_UPDATED_EVENT
+  RANK_TRAIL_UPDATED_EVENT,
+  type RankTrailEfficiencyWindow
 } from '@shared/shards/rank-trail'
 
 import { AkariIpcRenderer } from '../ipc'
@@ -29,9 +30,13 @@ export class RankTrailRenderer implements IAkariShardInitDispose {
   }
 
   async onInit() {
-    this._updatedUnsub = this._ipc.onEvent(RANK_TRAIL_MAIN_NAMESPACE, RANK_TRAIL_UPDATED_EVENT, () => {
-      this._scheduleReload()
-    })
+    this._updatedUnsub = this._ipc.onEvent(
+      RANK_TRAIL_MAIN_NAMESPACE,
+      RANK_TRAIL_UPDATED_EVENT,
+      () => {
+        this._scheduleReload()
+      }
+    )
   }
 
   async onDispose() {
@@ -125,5 +130,23 @@ export class RankTrailRenderer implements IAkariShardInitDispose {
 
   getMatches(puuid: string | undefined, result: 'win' | 'loss' | undefined, page: number) {
     return this._api.getMatches({ puuid, result, page, pageSize: 100 })
+  }
+
+  getEfficiency(window: RankTrailEfficiencyWindow, puuid?: string) {
+    return this._api.getEfficiency({ puuid, window })
+  }
+
+  exportData() {
+    return this._api.exportToJsonFile()
+  }
+
+  async importData(puuid?: string) {
+    const result = await this._api.importFromJsonFile()
+
+    if (result) {
+      await this.load(puuid, true)
+    }
+
+    return result
   }
 }
